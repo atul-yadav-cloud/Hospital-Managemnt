@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hospital Management System</title>
+  <style>
+    :root {
+      --primary-color: #c8a2c8;
+      --bg-color: #f3e6f5;
+      --text-color: #333;
+      --card-bg: #fff;
+      --btn-color: #9b59b6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #7908799f;
+    }
+
+    .container {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .panel {
+      flex: 1;
+      min-width: 300px;
+      background: var(--card-bg);
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+      color: var(--btn-color);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    button {
+      background-color: var(--btn-color);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #8e44ad;
+    }
+
+    .card {
+      background: var(--bg-color);
+      margin-top: 10px;
+      padding: 10px;
+      border-left: 5px solid var(--primary-color);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🏥 Hospital Management System</h1>
+  <div class="container">
+
+    <!-- Doctor Panel -->
+    <div class="panel">
+      <h2>Doctor Panel</h2>
+      <input type="text" id="doctorName" placeholder="Doctor Name" />
+<select id="doctorCategory">
+  <option value="Dentist">Dentist</option>
+  <option value="General">General Physician</option>
+  <option value="ENT">Ear, Nose, Throat(ENT)</option>
+  <option value="Psychiatrist">Psychiatrist (Mental Health)</option>
+  <option value="Cardiologist">Cardiologist (Heart/Blood)</option>
+  <option value="Oncologist">Oncologist (Cancer)</option>
+  <option value="MOrthopedic Surgeon">Orthopedic Surgeon (Bones/Muscle/Joints) </option>
+  <option value="Pediatrician">Pediatrician (Child Specialist)</option>
+  <option value="Obstetrician/Gynecologist">Obstetrician/Gynecologist (Preganancy)</option>
+  <option value="Radiologist">Radiologist (X-Ray, CT Scan, MRI)</option>
+</select>
+<input type="date" id="scheduleDate" />
+<select id="hospitalSelect">
+  <option value="City Hospital">City Hospital</option>
+  <option value="Green Valley Hospital">Green Valley Hospital</option>
+  <option value="Ram Manohar Lohia ">Ram Manohar Lohia</option>
+  <option value="Charak Hospital">Charak Hospital</option>
+  
+</select>
+
+      <button style="font-weight: bold; font-size: medium;" onclick="addSchedule()">Add Availability</button>
+      
+      <h3>Your Schedules</h3>
+      <div id="doctorSchedules"></div>
+    </div>
+
+    <!-- Patient Panel -->
+    <div class="panel">
+      <h2>Patient Panel</h2>
+      <input type="text" id="patientName" placeholder="Patient Name" />
+      <select id="availableSlots">
+        <!-- Dynamically populated -->
+      </select>
+      <button style="font-weight: bold; font-size: medium;" onclick="bookAppointment()">Book Appointment</button>
+
+      <h3>Appointments</h3>
+      <div id="appointments"></div>
+    </div>
+
+  </div>
+
+  <script>
+    let schedules = [];
+    let appointments = [];
+
+    function addSchedule() {
+      const doctor = document.getElementById("doctorName").value.trim();
+      const date = document.getElementById("scheduleDate").value;
+      const hospital = document.getElementById("hospitalSelect").value;
+
+      if (!doctor || !date) {
+        alert("Please fill all fields.");
+        return;
+      }
+
+      // Check if already exists
+      const exists = schedules.some(
+        s => s.doctor === doctor && s.date === date && s.hospital === hospital
+      );
+      if (exists) {
+        alert("Schedule already added.");
+        return;
+      }
+
+      const slot = { doctor, date, hospital };
+      schedules.push(slot);
+      updateDoctorSchedules();
+      updateAvailableSlots();
+
+      // Clear inputs
+      document.getElementById("doctorName").value = "";
+      document.getElementById("scheduleDate").value = "";
+    }
+
+    function updateDoctorSchedules() {
+      const container = document.getElementById("doctorSchedules");
+      container.innerHTML = "";
+
+      if (schedules.length === 0) {
+        container.innerHTML = "<i>No schedules available.</i>";
+      }
+
+      schedules.forEach(s => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.textContent = `${s.doctor} — ${s.hospital} on ${s.date}`;
+        container.appendChild(div);
+      });
+    }
+
+    function updateAvailableSlots() {
+      const select = document.getElementById("availableSlots");
+      select.innerHTML = "";
+
+      if (schedules.length === 0) {
+        const option = document.createElement("option");
+        option.text = "No available slots";
+        select.appendChild(option);
+        return;
+      }
+
+      schedules.forEach((s, index) => {
+        const option = document.createElement("option");
+        option.value = index; // index for reference
+        option.text = `${s.doctor} - ${s.hospital} on ${s.date}`;
+        select.appendChild(option);
+      });
+    }
+
+    function bookAppointment() {
+      const patient = document.getElementById("patientName").value.trim();
+      const selectedIndex = document.getElementById("availableSlots").value;
+
+      if (!patient || selectedIndex === "") {
+        alert("Please enter patient name and select a slot.");
+        return;
+      }
+
+      const slot = schedules[selectedIndex];
+
+      appointments.push({
+        patient,
+        doctor: slot.doctor,
+        hospital: slot.hospital,
+        date: slot.date
+      });
+
+      // Remove slot from availability
+      schedules.splice(selectedIndex, 1);
+
+      updateAvailableSlots();
+      updateAppointments();
+      updateDoctorSchedules();
+
+      // Clear patient name
+      document.getElementById("patientName").value = "";
+    }
+
+    function updateAppointments() {
+      const container = document.getElementById("appointments");
+      container.innerHTML = "";
+
+      if (appointments.length === 0) {
+        container.innerHTML = "<i>No appointments yet.</i>";
+        return;
+      }
+
+      appointments.forEach(app => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.textContent = `${app.patient} booked ${app.doctor} at ${app.hospital} on ${app.date}`;
+        container.appendChild(div);
+      });
+    }
+  </script>
+
+  <script>
+    function addSchedule() {
+  const doctor = document.getElementById("doctorName").value.trim();
+  const category = document.getElementById("doctorCategory").value;
+  const date = document.getElementById("scheduleDate").value;
+  const hospital = document.getElementById("hospitalSelect").value;
+
+  if (!doctor || !date || !category) {
+    alert("Please fill all fields.");
+    return;
+  }
+
+  const exists = schedules.some(
+    s => s.doctor === doctor && s.date === date && s.hospital === hospital && s.category === category
+  );
+  if (exists) {
+    alert("Schedule already added.");
+    return;
+  }
+
+  const slot = { doctor, category, date, hospital };
+  schedules.push(slot);
+  updateDoctorSchedules();
+  updateAvailableSlots();
+
+  // Clear inputs
+  document.getElementById("doctorName").value = "";
+  document.getElementById("scheduleDate").value = "";
+}
+
+  </script>
+
+  <script>
+    function updateDoctorSchedules() {
+  const container = document.getElementById("doctorSchedules");
+  container.innerHTML = "";
+
+  if (schedules.length === 0) {
+    container.innerHTML = "<i>No schedules available.</i>";
+  }
+
+  schedules.forEach(s => {
+    const div = document.createElement("div");
+    div.className = "card";
+    div.textContent = `${s.doctor} (${s.category}) — ${s.hospital} on ${s.date}`;
+    container.appendChild(div);
+  });
+}
+
+  </script>
+
+</body>
+</html>
